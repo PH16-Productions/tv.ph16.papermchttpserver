@@ -41,12 +41,13 @@ public final class ContentTypeParser {
 
     @Nullable
     private MediaType detect(@NotNull Metadata metadata, @NotNull TikaInputStream tikaInputStream) throws IOException {
+        ParseContext parseContext = new ParseContext();
         try {
-            tika.getParser().parse(tikaInputStream, handler, metadata, new ParseContext());
+            tika.getParser().parse(tikaInputStream, handler, metadata, parseContext);
             return MediaType.parse(metadata.get(HttpHeaders.CONTENT_TYPE));
         } catch (TikaException | SAXException e) {
             // Fallback
         }
-        return tika.getDetector().detect(tikaInputStream, metadata);
+        return tika.getDetector().detect(tikaInputStream, metadata, parseContext);
     }
 }
