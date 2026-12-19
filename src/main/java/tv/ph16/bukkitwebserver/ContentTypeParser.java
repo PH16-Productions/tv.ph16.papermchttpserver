@@ -3,7 +3,9 @@ package tv.ph16.bukkitwebserver;
 import org.apache.tika.Tika;
 import org.apache.tika.exception.TikaException;
 import org.apache.tika.io.TikaInputStream;
+import org.apache.tika.metadata.HttpHeaders;
 import org.apache.tika.metadata.Metadata;
+import org.apache.tika.metadata.TikaCoreProperties;
 import org.apache.tika.mime.MediaType;
 import org.apache.tika.parser.ParseContext;
 import org.jetbrains.annotations.NotNull;
@@ -22,8 +24,8 @@ public final class ContentTypeParser {
     @Nullable
     public MediaType detect(@NotNull File file) throws IOException {
         Metadata metadata = new Metadata();
-        metadata.set(Metadata.RESOURCE_NAME_KEY, file.getName());
-        metadata.set(Metadata.CONTENT_LENGTH, Long.toString(file.length()));
+        metadata.set(TikaCoreProperties.RESOURCE_NAME_KEY, file.getName());
+        metadata.set(HttpHeaders.CONTENT_LENGTH, Long.toString(file.length()));
         try (TikaInputStream inputStream = TikaInputStream.get(file.toPath(), metadata)) {
             return detect(metadata, inputStream);
         }
@@ -39,12 +41,13 @@ public final class ContentTypeParser {
 
     @Nullable
     private MediaType detect(@NotNull Metadata metadata, @NotNull TikaInputStream tikaInputStream) throws IOException {
+        ParseContext parseContext = new ParseContext();
         try {
-            tika.getParser().parse(tikaInputStream, handler, metadata, new ParseContext());
-            return MediaType.parse(metadata.get(Metadata.CONTENT_TYPE));
+            tika.getParser().parse(tikaInputStream, handler, metadata, parseContext);
+            return MediaType.parse(metadata.get(HttpHeaders.CONTENT_TYPE));
         } catch (TikaException | SAXException e) {
             // Fallback
         }
-        return tika.getDetector().detect(tikaInputStream, metadata);
+        return tika.getDetector().detect(tikaInputStream, metadata, parseContext);
     }
 }
